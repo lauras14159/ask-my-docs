@@ -28,7 +28,12 @@ export async function answerQuestion(question, owner = null) {
 
   // 3. Nothing good found? Don't even ask Gemini
   if (!matches.length || matches[0].similarity < MIN_SIMILARITY) {
-    return { answer: "I couldn't find that in the documents.", sources: [] };
+    return {
+      answer: "I couldn't find that in the documents.",
+      sources: [],
+      found: false,
+      topSimilarity: matches[0]?.similarity ?? null,
+    };
   }
 
   // 4. Let Gemini answer from only those chunks
@@ -58,5 +63,7 @@ QUESTION: ${question}`;
       similarity: Number(m.similarity.toFixed(2)),
       text: m.content.slice(0, 200),
     })),
+    found: true,
+    topSimilarity: matches[0].similarity,
   };
 }

@@ -36,6 +36,15 @@ const uploadLimiter = rateLimit({
   message: { error: "Too many uploads. Please try again later." },
 });
 
+async function logQuestion(question, result) {
+  const { error } = await supabase.from("question_log").insert({
+    question: question.slice(0, 300),
+    found: result.found,
+    top_similarity: result.topSimilarity,
+  });
+  if (error) console.error("Log failed:", error.message);
+}
+
 // --- Uploads in memory, max 5 MB ---
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -67,7 +76,9 @@ app.post("/api/ask", askLimiter, async (req, res) => {
   }
 
   try {
-    res.json(await answerQuestion(question, getOwner(req)));
+    const result = await answerQuestion(question, getOwner(req));
+    logQuestion(question, result);
+    res.json({ answer: result.answer, sources: result.sources });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Something went wrong. Please try again." });
